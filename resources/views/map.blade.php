@@ -1,0 +1,253 @@
+@extends('layouts.siagakampus')
+
+@section('title', 'Peta Zona & Rute Banjir — SiagaKampus Tel-U')
+@section('main_class', 'w-full flex-1 flex flex-col')
+
+@push('head')
+<style>
+    #map .ol-layer {
+        filter: saturate(88%) brightness(102%) contrast(97%);
+    }
+    .map-shell {
+        height: calc(100vh - 4rem);
+    }
+    @media (max-width: 1023px) {
+        .map-shell {
+            height: auto;
+            min-height: calc(100vh - 4rem);
+        }
+    }
+</style>
+@endpush
+
+@section('content')
+<div class="map-shell flex flex-col lg:flex-row w-full overflow-hidden">
+    <!-- Sidebar Interaktif (Fitur 1, 2, 4, 5) -->
+    <aside class="w-full lg:w-[410px] xl:w-[440px] bg-white border-r border-slate-200 flex flex-col shrink-0 z-20 shadow-sm overflow-hidden">
+        <!-- Ringkasan Status Cepat -->
+        <div class="p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+                <div>
+                    <h1 class="text-sm font-bold tracking-wide text-white">Peta Spasial Siaga Banjir</h1>
+                    <p class="text-[11px] text-slate-400">Kampus Telkom University &bull; OpenLayers GIS</p>
+                </div>
+                <a href="{{ route('zones.index') }}" class="inline-flex items-center gap-1 text-xs bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg font-semibold shadow-sm transition">
+                    <span>+ Zona</span>
+                </a>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center">
+                <div class="bg-white/5 border border-white/10 rounded-xl p-2">
+                    <div id="stat-tinggi" class="text-lg font-extrabold text-rose-400 leading-tight">0</div>
+                    <div class="text-[10px] text-slate-300 mt-0.5">Tinggi</div>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-xl p-2">
+                    <div id="stat-sedang" class="text-lg font-extrabold text-amber-300 leading-tight">0</div>
+                    <div class="text-[10px] text-slate-300 mt-0.5">Sedang</div>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-xl p-2">
+                    <div id="stat-roads-closed" class="text-lg font-extrabold text-orange-300 leading-tight">0</div>
+                    <div class="text-[10px] text-slate-300 mt-0.5">Jalan Tutup</div>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-xl p-2">
+                    <div id="stat-assignments" class="text-lg font-extrabold text-emerald-300 leading-tight">0</div>
+                    <div class="text-[10px] text-slate-300 mt-0.5">Tim Aktif</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Navigasi Sidebar -->
+        <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50/80 text-xs font-semibold">
+            <button type="button" data-tab-btn="zones"
+                class="tab-btn py-3 px-2 border-b-2 border-sky-600 text-sky-700 bg-white transition">
+                Zona &amp; Filter
+            </button>
+            <button type="button" data-tab-btn="route"
+                class="tab-btn py-3 px-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+                Rute Aman
+            </button>
+            <button type="button" data-tab-btn="evacuation"
+                class="tab-btn py-3 px-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+                Evakuasi &amp; Jalan
+            </button>
+        </div>
+
+        <!-- Konten Sidebar (Scrollable) -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+            <!-- TAB 1: ZONA BANJIR, FILTER & PENCARIAN (Fitur 1 & 4) -->
+            <section data-tab-panel="zones" class="space-y-4">
+                <!-- Kotak Pencarian Lokasi -->
+                <div>
+                    <label for="zone-search" class="block text-xs font-semibold text-slate-600 mb-1.5">Cari Lokasi / Zona Banjir</label>
+                    <div class="relative">
+                        <input id="zone-search" type="text" placeholder="Ketik nama area, misal: Asrama, Sukapura..."
+                            class="w-full rounded-xl border-slate-300 text-sm pl-9 pr-3 py-2 focus:ring-sky-500 focus:border-sky-500 bg-slate-50 focus:bg-white transition">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Filter Tingkat Risiko -->
+                <div>
+                    <div class="text-xs font-semibold text-slate-600 mb-1.5">Filter Tingkat Risiko</div>
+                    <div class="flex flex-wrap gap-1.5" id="risk-filter-group">
+                        <button type="button" data-risk="" class="risk-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition">Semua</button>
+                        <button type="button" data-risk="tinggi" class="risk-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">Tinggi</button>
+                        <button type="button" data-risk="sedang" class="risk-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition">Sedang</button>
+                        <button type="button" data-risk="rendah" class="risk-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">Rendah</button>
+                    </div>
+                </div>
+
+                <!-- Toggle Layer Peta -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-2">Kontrol Layer Peta</div>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-slate-700">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="toggle-zones" checked class="rounded text-sky-600 focus:ring-sky-500">
+                            <span>Zona Banjir</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="toggle-roads" checked class="rounded text-sky-600 focus:ring-sky-500">
+                            <span>Akses Jalan</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="toggle-assembly" checked class="rounded text-sky-600 focus:ring-sky-500">
+                            <span>Titik Kumpul</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="toggle-route" checked class="rounded text-sky-600 focus:ring-sky-500">
+                            <span>Rute Evakuasi</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Daftar Zona Banjir -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Daftar Zona Terdeteksi</span>
+                        <span id="zone-list-count" class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">Memuat...</span>
+                    </div>
+                    <div id="zone-list" class="space-y-2.5">
+                        <div class="text-xs text-slate-400 text-center py-6">Memuat data zona banjir...</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: KALKULATOR RUTE AMAN / EVAKUASI BANJIR (Fitur 2) -->
+            <section data-tab-panel="route" class="hidden space-y-4">
+                <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 text-xs text-sky-900">
+                    <div class="font-bold mb-0.5">Navigasi Anti-Banjir (Algoritma Dijkstra)</div>
+                    Pilih titik asal dan tujuan. Sistem otomatis menghindari ruas jalan yang memotong zona banjir aktif di database.
+                </div>
+
+                <form id="route-form" class="space-y-3">
+                    <div>
+                        <label for="route-from" class="block text-xs font-semibold text-slate-600 mb-1">Titik Asal Anda</label>
+                        <select id="route-from" class="w-full rounded-xl border-slate-300 text-sm py-2.5 px-3 focus:ring-sky-500 focus:border-sky-500">
+                            @foreach ($nodes as $node)
+                                <option value="{{ $node['id'] }}" @selected($node['id'] === 'asrama_putra')>{{ $node['name'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="route-to" class="block text-xs font-semibold text-slate-600 mb-1">Titik Tujuan / Evakuasi</label>
+                        <select id="route-to" class="w-full rounded-xl border-slate-300 text-sm py-2.5 px-3 focus:ring-sky-500 focus:border-sky-500">
+                            <option value="nearest_safe" selected>★ Titik Kumpul Aman Terdekat (Otomatis)</option>
+                            @foreach ($nodes as $node)
+                                <option value="{{ $node['id'] }}">
+                                    {{ $node['name'] }}{{ !empty($node['is_assembly']) ? ' [Titik Kumpul Aman]' : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="flex gap-2 pt-1">
+                        <button type="submit" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl shadow-sm transition">
+                            Cari Rute Aman
+                        </button>
+                        <button type="button" id="btn-clear-route" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 text-sm font-medium transition">
+                            Reset
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Hasil Kalkulasi Rute -->
+                <div id="route-result" class="hidden space-y-3"></div>
+            </section>
+
+            <!-- TAB 3: TITIK KUMPUL EVAKUASI & STATUS AKSES JALAN (Fitur 5) -->
+            <section data-tab-panel="evacuation" class="hidden space-y-5">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wide text-emerald-700">Rekomendasi Titik Kumpul Aman</h2>
+                        <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">5 Posko</span>
+                    </div>
+                    <div id="assembly-list" class="space-y-2.5">
+                        <div class="text-xs text-slate-400">Memuat titik kumpul...</div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wide text-slate-700">Status Akses Jalan Kampus</h2>
+                        <span id="road-summary-badge" class="text-[11px] text-slate-500">Live</span>
+                    </div>
+                    <div id="road-status-list" class="space-y-2">
+                        <div class="text-xs text-slate-400">Mengevaluasi status jalan...</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </aside>
+
+    <!-- Area Peta OpenLayers -->
+    <div class="relative flex-1 min-h-[540px] lg:min-h-0 bg-slate-200">
+        <div id="map" class="w-full h-full"></div>
+
+        <!-- Popup Spasial -->
+        <div id="popup" class="hidden bg-white rounded-2xl shadow-2xl border border-slate-200 w-72 text-xs z-30 overflow-hidden">
+            <div class="flex items-center justify-between px-3.5 py-2.5 bg-slate-900 text-white">
+                <span id="popup-title" class="font-semibold truncate pr-2">Informasi Lokasi</span>
+                <button type="button" id="popup-closer" class="text-slate-300 hover:text-white text-base leading-none">&times;</button>
+            </div>
+            <div id="popup-content" class="p-3.5 space-y-2"></div>
+        </div>
+
+        <!-- Toolbar Mengambang Kanan Atas -->
+        <div class="absolute top-4 right-4 flex items-center gap-2 z-20">
+            <button type="button" id="btn-quick-evacuate"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-md transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span>Rute Evakuasi Cepat</span>
+            </button>
+            <button type="button" id="btn-reset-view"
+                class="bg-white/95 hover:bg-white text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl shadow-md border border-slate-200 transition">
+                Pusatkan Tel-U
+            </button>
+        </div>
+
+        <!-- Legenda Peta Mengambang (Fitur 4) -->
+        <div class="absolute bottom-4 right-4 bg-white/95 backdrop-blur rounded-2xl shadow-lg border border-slate-200 p-3.5 text-[11px] z-20 max-w-[235px]">
+            <div class="font-bold text-slate-800 mb-2 flex items-center justify-between gap-4">
+                <span>Legenda Peta</span>
+                <span class="text-[10px] font-normal text-slate-400">Live</span>
+            </div>
+            <div class="space-y-1.5 text-slate-600">
+                <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-rose-500/40 border-2 border-rose-600 inline-block shrink-0"></span><span>Zona Risiko Tinggi</span></div>
+                <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-amber-400/40 border-2 border-amber-500 inline-block shrink-0"></span><span>Zona Risiko Sedang</span></div>
+                <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded bg-emerald-400/35 border-2 border-emerald-600 inline-block shrink-0"></span><span>Zona Risiko Rendah</span></div>
+                <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-emerald-600 border-2 border-white shadow inline-block shrink-0"></span><span>Titik Kumpul Aman</span></div>
+                <div class="flex items-center gap-2"><span class="w-4 h-1 bg-sky-600 inline-block rounded shrink-0"></span><span>Rute Evakuasi Aman</span></div>
+                <div class="flex items-center gap-2"><span class="w-4 h-0.5 border-b-2 border-dashed border-rose-600 inline-block shrink-0"></span><span>Jalan Ditutup Banjir</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+@vite(['resources/js/map.js'])
+@endpush
