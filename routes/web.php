@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\MapController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\EducationController;
@@ -10,18 +9,14 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// Peta Utama Kampus Tel-U (view.map)
-Route::controller(MapController::class)->group(function () {
-    Route::get('/map', 'index')->name('map.index');
-    Route::get('/map/data', 'data')->name('map.data');
+// PBI 4: Interface Lapor Banjir (User/Mahasiswa, Dosen, Admin)
+// Catatan: kalau sistem login belum dipasang di local, hapus sementara ->middleware('auth')-nya
+Route::middleware('auth')->group(function () {
+    Route::get('/lapor-banjir', [ReportController::class, 'create'])->name('reports.create');
+    Route::post('/lapor-banjir', [ReportController::class, 'store'])->name('reports.store');
 });
 
-// PBI 4: Lapor Banjir & Titik Ikon "X" Merah
-Route::get('/api/reports/points', [ReportController::class, 'getMapPoints'])->name('reports.points');
-Route::post('/lapor-banjir', [ReportController::class, 'store'])->name('reports.store');
-
-// PBI 12: Inventaris Bencana & Titik Ikon "BACKPACK"
-Route::get('/api/inventories/points', [InventoryController::class, 'getMapPoints'])->name('inventories.points');
+// PBI 12: Interface Inventaris Bencana (Tanpa view.map)
 Route::prefix('inventaris')->name('inventories.')->group(function () {
     Route::get('/', [InventoryController::class, 'index'])->name('index');
     Route::post('/', [InventoryController::class, 'store'])->name('store');
@@ -29,5 +24,5 @@ Route::prefix('inventaris')->name('inventories.')->group(function () {
     Route::post('/{inventory}/pakai', [InventoryController::class, 'storeUsage'])->name('usage.store');
 });
 
-// PBI 13: Edukasi (Nomor Darurat, Penggunaan Atribut, Pertolongan Pertama)
+// PBI 13: Interface Edukasi (User, Admin, dan Dosen)
 Route::get('/edukasi', [EducationController::class, 'index'])->name('edukasi.index');
