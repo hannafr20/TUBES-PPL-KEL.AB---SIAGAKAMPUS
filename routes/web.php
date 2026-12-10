@@ -31,7 +31,7 @@ Route::prefix('inventaris')->name('inventories.')->group(function () {
     Route::get('/', [InventoryController::class, 'index'])->name('index');
     Route::post('/', [InventoryController::class, 'store'])->name('store');
     Route::patch('/items/{item}', [InventoryController::class, 'updateStock'])->name('items.update');
-    Route::post('/{inventory}/pakai', [InventoryController::class, 'storeUsage'])->name('usage.store');
+    Route::post('/pakai', [InventoryController::class, 'storeUsage'])->name('usage.store');
 });
 
 // PBI 13: Interface Edukasi (User, Admin, dan Dosen)
