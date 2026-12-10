@@ -1,16 +1,26 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ReportController;
-use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\EducationController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/dashboard', function () {
+    return view('dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
 // PBI 4: Interface Lapor Banjir (User/Mahasiswa, Dosen, Admin)
-// Catatan: kalau sistem login belum dipasang di local, hapus sementara ->middleware('auth')-nya
 Route::middleware('auth')->group(function () {
     Route::get('/lapor-banjir', [ReportController::class, 'create'])->name('reports.create');
     Route::post('/lapor-banjir', [ReportController::class, 'store'])->name('reports.store');
@@ -26,3 +36,5 @@ Route::prefix('inventaris')->name('inventories.')->group(function () {
 
 // PBI 13: Interface Edukasi (User, Admin, dan Dosen)
 Route::get('/edukasi', [EducationController::class, 'index'])->name('edukasi.index');
+
+require __DIR__.'/auth.php';
