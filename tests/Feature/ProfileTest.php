@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Illuminate\Support\Facades\Hash;
 
 class ProfileTest extends TestCase
 {
@@ -127,5 +128,43 @@ class ProfileTest extends TestCase
             'name' => '',
             'email' => 'valid@example.com',
         ])->assertSessionHasErrors('name');
+    }
+
+    public function test_user_dapat_mengganti_password(): void
+    {
+        $user = User::factory()->create(); // password bawaan factory: "password"
+
+        $response = $this->actingAs($user)->put(route('profile.password'), [
+            'current_password' => 'password',
+            'password' => 'passwordbaru123',
+            'password_confirmation' => 'passwordbaru123',
+        ]);
+
+        $response->assertRedirect(route('profile.show'));
+        $this->assertTrue(Hash::check('passwordbaru123', $user->fresh()->password));
+    }
+
+    public function test_password_lama_salah_ditolak(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->put(route('profile.password'), [
+            'current_password' => 'salah-banget',
+            'password' => 'passwordbaru123',
+            'password_confirmation' => 'passwordbaru123',
+        ])->assertSessionHasErrors('current_password');
+
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
+    }
+
+    public function test_konfirmasi_password_baru_harus_sama(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->put(route('profile.password'), [
+            'current_password' => 'password',
+            'password' => 'passwordbaru123',
+            'password_confirmation' => 'beda',
+        ])->assertSessionHasErrors('password');
     }
 }
