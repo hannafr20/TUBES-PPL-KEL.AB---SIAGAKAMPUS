@@ -10,7 +10,7 @@
     <div class="max-w-md mx-auto px-4 py-6 space-y-5">
 
         <header>
-            <a href="{{ route('profile.show') }}" class="text-sm font-medium text-sky-700">← Kembali</a>
+            <a href="{{ route('profil.show') }}" class="text-sm font-medium text-sky-700">← Kembali</a>
             <h1 class="mt-2 text-2xl font-extrabold text-slate-900">Edit data diri</h1>
             <p class="text-sm text-slate-500">Profil saya / Data pribadi</p>
         </header>
@@ -30,7 +30,7 @@
                 <p class="text-xs text-slate-500">JPG atau PNG, maksimal 2 MB.</p>
             </div>
 
-            <form action="{{ route('profile.photo.update') }}" method="POST" enctype="multipart/form-data" class="space-y-2">
+            <form action="{{ route('profil.photo.update') }}" method="POST" enctype="multipart/form-data" class="space-y-2">
                 @csrf
                 <input name="photo" type="file" accept="image/png,image/jpeg"
                        class="w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-sky-100 file:px-3 file:py-2 file:text-sm file:font-bold file:text-sky-800">
@@ -44,7 +44,7 @@
             </form>
 
             @if ($user->photo_path)
-                <form action="{{ route('profile.photo.destroy') }}" method="POST"
+                <form action="{{ route('profil.photo.destroy') }}" method="POST"
                       onsubmit="return confirm('Hapus foto profil?')">
                     @csrf
                     @method('DELETE')
@@ -56,7 +56,7 @@
             @endif
         </section>
 
-        <form action="{{ route('profile.update') }}" method="POST"
+        <form action="{{ route('profil.update') }}" method="POST"
               class="bg-white rounded-2xl shadow-sm p-5 space-y-4">
             @csrf
             @method('PATCH')
@@ -103,7 +103,7 @@
             </button>
         </form>
         {{-- Ganti password --}}
-        <form action="{{ route('profile.password') }}" method="POST"
+        <form action="{{ route('profil.password') }}" method="POST"
               class="bg-white rounded-2xl shadow-sm p-5 space-y-4">
             @csrf
             @method('PUT')

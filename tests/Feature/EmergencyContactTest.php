@@ -11,23 +11,6 @@ class EmergencyContactTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * Sementara hanya menjalankan migration yang dibutuhkan PBI-01
-     * (migration inventaris PBI-12 masih rusak). Hapus setelah diperbaiki.
-     *
-     * @return array<string, mixed>
-     */
-    protected function migrateFreshUsing(): array
-    {
-        return [
-            '--path' => [
-                'database/migrations/0001_01_01_000000_create_users_table.php',
-                'database/migrations/2026_12_10_130554_add_profile_fields_to_users_table.php',
-                'database/migrations/2026_12_10_131933_create_emergency_contacts_table.php',
-            ],
-        ];
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -64,7 +47,7 @@ class EmergencyContactTest extends TestCase
         $this->buatKontak($user, 'Dimas Pratama');
 
         $this->actingAs($user)
-            ->get(route('profile.show'))
+            ->get(route('profil.show'))
             ->assertOk()
             ->assertSee('Dimas Pratama');
     }
@@ -74,8 +57,8 @@ class EmergencyContactTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->post(route('profile.contacts.store'), $this->dataKontak())
-            ->assertRedirect(route('profile.show'));
+            ->post(route('profil.contacts.store'), $this->dataKontak())
+            ->assertRedirect(route('profil.show'));
 
         $this->assertDatabaseHas('emergency_contacts', [
             'user_id' => $user->id,
@@ -89,7 +72,7 @@ class EmergencyContactTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->post(route('profile.contacts.store'), $this->dataKontak());
+            ->post(route('profil.contacts.store'), $this->dataKontak());
 
         $this->assertTrue($user->emergencyContacts()->first()->is_primary);
     }
@@ -99,11 +82,11 @@ class EmergencyContactTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->post(route('profile.contacts.store'), $this->dataKontak());
+            ->post(route('profil.contacts.store'), $this->dataKontak());
         $pertama = $user->emergencyContacts()->first();
 
         $this->actingAs($user)
-            ->post(route('profile.contacts.store'), $this->dataKontak([
+            ->post(route('profil.contacts.store'), $this->dataKontak([
                 'name' => 'Dimas Pratama',
                 'is_primary' => '1',
             ]));
@@ -120,8 +103,8 @@ class EmergencyContactTest extends TestCase
         $kontak = $this->buatKontak($user);
 
         $this->actingAs($user)
-            ->put(route('profile.contacts.update', $kontak), $this->dataKontak(['name' => 'Nama Baru']))
-            ->assertRedirect(route('profile.show'));
+            ->put(route('profil.contacts.update', $kontak), $this->dataKontak(['name' => 'Nama Baru']))
+            ->assertRedirect(route('profil.show'));
 
         $this->assertSame('Nama Baru', $kontak->fresh()->name);
     }
@@ -133,7 +116,7 @@ class EmergencyContactTest extends TestCase
         $kontak = $this->buatKontak($pemilik);
 
         $this->actingAs($penyusup)
-            ->put(route('profile.contacts.update', $kontak), $this->dataKontak(['name' => 'Diubah Paksa']))
+            ->put(route('profil.contacts.update', $kontak), $this->dataKontak(['name' => 'Diubah Paksa']))
             ->assertForbidden();
 
         $this->assertSame('Dimas Pratama', $kontak->fresh()->name);
@@ -145,8 +128,8 @@ class EmergencyContactTest extends TestCase
         $kontak = $this->buatKontak($user);
 
         $this->actingAs($user)
-            ->delete(route('profile.contacts.destroy', $kontak))
-            ->assertRedirect(route('profile.show'));
+            ->delete(route('profil.contacts.destroy', $kontak))
+            ->assertRedirect(route('profil.show'));
 
         $this->assertDatabaseMissing('emergency_contacts', ['id' => $kontak->id]);
     }
@@ -158,7 +141,7 @@ class EmergencyContactTest extends TestCase
         $kontak = $this->buatKontak($pemilik);
 
         $this->actingAs($penyusup)
-            ->delete(route('profile.contacts.destroy', $kontak))
+            ->delete(route('profil.contacts.destroy', $kontak))
             ->assertForbidden();
 
         $this->assertDatabaseHas('emergency_contacts', ['id' => $kontak->id]);
@@ -169,7 +152,7 @@ class EmergencyContactTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->post(route('profile.contacts.store'), $this->dataKontak([
+            ->post(route('profil.contacts.store'), $this->dataKontak([
                 'name' => '',
                 'phone' => 'abc',
             ]))
@@ -185,7 +168,7 @@ class EmergencyContactTest extends TestCase
         }
 
         $this->actingAs($user)
-            ->post(route('profile.contacts.store'), $this->dataKontak())
+            ->post(route('profil.contacts.store'), $this->dataKontak())
             ->assertSessionHasErrors('limit', null, 'contact');
 
         $this->assertDatabaseCount('emergency_contacts', 5);

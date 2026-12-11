@@ -5,166 +5,95 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
-use Illuminate\Support\Facades\Hash;
 
 class ProfileTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * Sementara hanya menjalankan migration yang dibutuhkan PBI-01,
-     * karena migration inventaris (PBI-12) masih rusak.
-     * Hapus method ini setelah migration inventaris diperbaiki.
-     *
-     * @return array<string, mixed>
-     */
-    protected function migrateFreshUsing(): array
+    public function test_profile_page_is_displayed(): void
     {
-        return [
-            '--path' => [
-                'database/migrations/0001_01_01_000000_create_users_table.php',
-                'database/migrations/2026_12_10_130554_add_profile_fields_to_users_table.php',
-                'database/migrations/2026_12_10_131933_create_emergency_contacts_table.php',
-            ],
-        ];
-    }
+        $user = User::factory()->create();
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        // Halaman memakai @vite, di test tidak perlu file hasil build.
-        $this->withoutVite();
-    }
-
-    public function test_user_dapat_melihat_halaman_profil(): void
-    {
-        $user = User::factory()->create(['name' => 'Nadia Aulia']);
-
-        $response = $this->actingAs($user)->get(route('profile.show'));
+        $response = $this
+            ->actingAs($user)
+            ->get('/profile');
 
         $response->assertOk();
-        $response->assertSee('Nadia Aulia');
     }
 
-    public function test_user_dapat_membuka_form_edit_profil(): void
+    public function test_profile_information_can_be_updated(): void
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)
-            ->get(route('profile.edit'))
-            ->assertOk()
-            ->assertSee('Edit data diri');
+        $response = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => 'Test User',
+                'email' => 'test@example.com',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $user->refresh();
+
+        $this->assertSame('Test User', $user->name);
+        $this->assertSame('test@example.com', $user->email);
+        $this->assertNull($user->email_verified_at);
     }
 
-    public function test_user_dapat_memperbarui_data_profil(): void
+    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->patch(route('profile.update'), [
-            'name' => 'Nama Baru',
-            'email' => 'baru@student.telkomuniversity.ac.id',
-            'phone' => '081234567890',
-            'nim' => '1301220042',
-        ]);
+        $response = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => 'Test User',
+                'email' => $user->email,
+            ]);
 
-        $response->assertRedirect(route('profile.show'));
-        $this->assertDatabaseHas('users', [
-            'id' => $user->id,
-            'name' => 'Nama Baru',
-            'email' => 'baru@student.telkomuniversity.ac.id',
-            'phone' => '081234567890',
-            'nim' => '1301220042',
-        ]);
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
-    public function test_user_boleh_menyimpan_dengan_email_miliknya_sendiri(): void
-    {
-        $user = User::factory()->create(['email' => 'saya@example.com']);
-
-        $this->actingAs($user)->patch(route('profile.update'), [
-            'name' => 'Nama Lain',
-            'email' => 'saya@example.com',
-        ])->assertSessionHasNoErrors();
-    }
-
-    public function test_email_tidak_valid_ditolak(): void
+    public function test_user_can_delete_their_account(): void
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->patch(route('profile.update'), [
-            'name' => 'Nama',
-            'email' => 'bukan-email',
-        ])->assertSessionHasErrors('email');
+        $response = $this
+            ->actingAs($user)
+            ->delete('/profile', [
+                'password' => 'password',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/');
+
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
     }
 
-    public function test_email_milik_akun_lain_ditolak(): void
-    {
-        User::factory()->create(['email' => 'terpakai@example.com']);
-        $user = User::factory()->create();
-
-        $this->actingAs($user)->patch(route('profile.update'), [
-            'name' => 'Nama',
-            'email' => 'terpakai@example.com',
-        ])->assertSessionHasErrors('email');
-    }
-
-    public function test_nomor_telepon_berisi_huruf_ditolak(): void
+    public function test_correct_password_must_be_provided_to_delete_account(): void
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->patch(route('profile.update'), [
-            'name' => 'Nama',
-            'email' => 'valid@example.com',
-            'phone' => 'abc123',
-        ])->assertSessionHasErrors('phone');
-    }
+        $response = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->delete('/profile', [
+                'password' => 'wrong-password',
+            ]);
 
-    public function test_nama_wajib_diisi(): void
-    {
-        $user = User::factory()->create();
+        $response
+            ->assertSessionHasErrorsIn('userDeletion', 'password')
+            ->assertRedirect('/profile');
 
-        $this->actingAs($user)->patch(route('profile.update'), [
-            'name' => '',
-            'email' => 'valid@example.com',
-        ])->assertSessionHasErrors('name');
-    }
-
-    public function test_user_dapat_mengganti_password(): void
-    {
-        $user = User::factory()->create(); // password bawaan factory: "password"
-
-        $response = $this->actingAs($user)->put(route('profile.password'), [
-            'current_password' => 'password',
-            'password' => 'passwordbaru123',
-            'password_confirmation' => 'passwordbaru123',
-        ]);
-
-        $response->assertRedirect(route('profile.show'));
-        $this->assertTrue(Hash::check('passwordbaru123', $user->fresh()->password));
-    }
-
-    public function test_password_lama_salah_ditolak(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)->put(route('profile.password'), [
-            'current_password' => 'salah-banget',
-            'password' => 'passwordbaru123',
-            'password_confirmation' => 'passwordbaru123',
-        ])->assertSessionHasErrors('current_password');
-
-        $this->assertTrue(Hash::check('password', $user->fresh()->password));
-    }
-
-    public function test_konfirmasi_password_baru_harus_sama(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)->put(route('profile.password'), [
-            'current_password' => 'password',
-            'password' => 'passwordbaru123',
-            'password_confirmation' => 'beda',
-        ])->assertSessionHasErrors('password');
+        $this->assertNotNull($user->fresh());
     }
 }

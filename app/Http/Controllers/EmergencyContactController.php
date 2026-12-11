@@ -37,7 +37,7 @@ class EmergencyContactController extends Controller
         );
 
         return redirect()
-            ->route('profile.show')
+            ->route('profil.show')
             ->with('status', 'Kontak darurat berhasil ditambahkan.');
     }
 
@@ -60,7 +60,7 @@ class EmergencyContactController extends Controller
         );
 
         return redirect()
-            ->route('profile.show')
+            ->route('profil.show')
             ->with('status', 'Kontak darurat berhasil diperbarui.');
     }
 
@@ -72,7 +72,7 @@ class EmergencyContactController extends Controller
         $contact->delete();
 
         return redirect()
-            ->route('profile.show')
+            ->route('profil.show')
             ->with('status', 'Kontak darurat berhasil dihapus.');
     }
 

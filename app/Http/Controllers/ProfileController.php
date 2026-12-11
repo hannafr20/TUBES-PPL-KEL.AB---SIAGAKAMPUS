@@ -2,83 +2,59 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\UpdatePasswordRequest;
-use App\Http\Requests\UpdatePhotoRequest;
-use App\Http\Requests\UpdateProfileRequest;
+use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    // Halaman "Profil saya"
-    public function show(Request $request): View
-    {
-        $user = $request->user()->load('emergencyContacts');
-
-        return view('profil.show', compact('user'));
-    }
-
-    // Form "Edit data diri"
+    /**
+     * Display the user's profile form.
+     */
     public function edit(Request $request): View
     {
-        return view('profil.edit', ['user' => $request->user()]);
+        return view('profile.edit', [
+            'user' => $request->user(),
+        ]);
     }
 
-    // Simpan perubahan data diri
-    public function update(UpdateProfileRequest $request): RedirectResponse
+    /**
+     * Update the user's profile information.
+     */
+    public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update($request->validated());
+        $request->user()->fill($request->validated());
 
-        return redirect()
-            ->route('profile.show')
-            ->with('status', 'Data diri berhasil diperbarui.');
+        if ($request->user()->isDirty('email')) {
+            $request->user()->email_verified_at = null;
+        }
+
+        $request->user()->save();
+
+        return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
 
-    // Ganti password
-    public function updatePassword(UpdatePasswordRequest $request): RedirectResponse
+    /**
+     * Delete the user's account.
+     */
+    public function destroy(Request $request): RedirectResponse
     {
-        // Password otomatis di-hash oleh cast 'hashed' pada model User.
-        $request->user()->update([
-            'password' => $request->validated('password'),
+        $request->validateWithBag('userDeletion', [
+            'password' => ['required', 'current_password'],
         ]);
 
-        return redirect()
-            ->route('profile.show')
-            ->with('status', 'Password berhasil diganti.');
-    }
-
-    // Unggah atau ganti foto profil
-    public function updatePhoto(UpdatePhotoRequest $request): RedirectResponse
-    {
         $user = $request->user();
 
-        // Hapus foto lama supaya penyimpanan tidak menumpuk.
-        if ($user->photo_path) {
-            Storage::disk('public')->delete($user->photo_path);
-        }
+        Auth::logout();
 
-        $path = $request->file('photo')->store('profile-photos', 'public');
-        $user->update(['photo_path' => $path]);
+        $user->delete();
 
-        return redirect()
-            ->route('profile.show')
-            ->with('status', 'Foto profil berhasil diperbarui.');
-    }
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
-    // Hapus foto profil (kembali ke inisial nama)
-    public function destroyPhoto(Request $request): RedirectResponse
-    {
-        $user = $request->user();
-
-        if ($user->photo_path) {
-            Storage::disk('public')->delete($user->photo_path);
-            $user->update(['photo_path' => null]);
-        }
-
-        return redirect()
-            ->route('profile.show')
-            ->with('status', 'Foto profil dihapus.');
+        return Redirect::to('/');
     }
 }

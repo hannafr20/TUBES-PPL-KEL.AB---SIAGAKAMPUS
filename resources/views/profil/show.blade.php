@@ -43,7 +43,7 @@
         <section class="bg-white rounded-2xl shadow-sm p-5 space-y-3">
             <div class="flex items-center justify-between">
                 <h2 class="font-bold">Informasi pribadi</h2>
-                <a href="{{ route('profile.edit') }}"
+                <a href="{{ route('profil.edit') }}"
                    class="text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white transition">
                     Edit data diri
                 </a>
@@ -91,7 +91,7 @@
                     </summary>
 
                     <div class="mt-3 space-y-2">
-                        <form action="{{ route('profile.contacts.update', $contact) }}" method="POST" class="space-y-2">
+                        <form action="{{ route('profil.contacts.update', $contact) }}" method="POST" class="space-y-2">
                             @csrf
                             @method('PUT')
                             <input name="name" type="text" value="{{ $contact->name }}" placeholder="Nama kontak"
@@ -110,7 +110,7 @@
                             </button>
                         </form>
 
-                        <form action="{{ route('profile.contacts.destroy', $contact) }}" method="POST"
+                        <form action="{{ route('profil.contacts.destroy', $contact) }}" method="POST"
                               onsubmit="return confirm('Hapus kontak ini?')">
                             @csrf
                             @method('DELETE')
@@ -127,7 +127,7 @@
 
             <details class="rounded-xl border border-dashed border-sky-300 p-3" @if ($errors->getBag('contact')->any()) open @endif>
                 <summary class="cursor-pointer text-sm font-bold text-sky-700">+ Tambah kontak pribadi</summary>
-                <form action="{{ route('profile.contacts.store') }}" method="POST" class="mt-3 space-y-2">
+                <form action="{{ route('profil.contacts.store') }}" method="POST" class="mt-3 space-y-2">
                     @csrf
                     <input name="name" type="text" value="{{ old('name') }}" placeholder="Nama kontak"
                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">

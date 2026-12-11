@@ -12,23 +12,6 @@ class ProfilePhotoTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * Sementara hanya menjalankan migration yang dibutuhkan PBI-01
-     * (migration inventaris PBI-12 masih rusak). Hapus setelah diperbaiki.
-     *
-     * @return array<string, mixed>
-     */
-    protected function migrateFreshUsing(): array
-    {
-        return [
-            '--path' => [
-                'database/migrations/0001_01_01_000000_create_users_table.php',
-                'database/migrations/2026_12_10_130554_add_profile_fields_to_users_table.php',
-                'database/migrations/2026_12_10_131933_create_emergency_contacts_table.php',
-            ],
-        ];
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -42,10 +25,10 @@ class ProfilePhotoTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->post(route('profile.photo.update'), [
+            ->post(route('profil.photo.update'), [
                 'photo' => UploadedFile::fake()->image('foto.jpg'),
             ])
-            ->assertRedirect(route('profile.show'));
+            ->assertRedirect(route('profil.show'));
 
         $user->refresh();
         $this->assertNotNull($user->photo_path);
@@ -56,12 +39,12 @@ class ProfilePhotoTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->post(route('profile.photo.update'), [
+        $this->actingAs($user)->post(route('profil.photo.update'), [
             'photo' => UploadedFile::fake()->image('lama.jpg'),
         ]);
         $fotoLama = $user->fresh()->photo_path;
 
-        $this->actingAs($user)->post(route('profile.photo.update'), [
+        $this->actingAs($user)->post(route('profil.photo.update'), [
             'photo' => UploadedFile::fake()->image('baru.png'),
         ]);
 
@@ -74,7 +57,7 @@ class ProfilePhotoTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->post(route('profile.photo.update'), [
+            ->post(route('profil.photo.update'), [
                 'photo' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
             ])
             ->assertSessionHasErrors('photo');
@@ -87,7 +70,7 @@ class ProfilePhotoTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->post(route('profile.photo.update'), [
+            ->post(route('profil.photo.update'), [
                 'photo' => UploadedFile::fake()->image('besar.jpg')->size(3000),
             ])
             ->assertSessionHasErrors('photo');
@@ -98,7 +81,7 @@ class ProfilePhotoTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->post(route('profile.photo.update'), [])
+            ->post(route('profil.photo.update'), [])
             ->assertSessionHasErrors('photo');
     }
 
@@ -106,14 +89,14 @@ class ProfilePhotoTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->post(route('profile.photo.update'), [
+        $this->actingAs($user)->post(route('profil.photo.update'), [
             'photo' => UploadedFile::fake()->image('foto.jpg'),
         ]);
         $path = $user->fresh()->photo_path;
 
         $this->actingAs($user)
-            ->delete(route('profile.photo.destroy'))
-            ->assertRedirect(route('profile.show'));
+            ->delete(route('profil.photo.destroy'))
+            ->assertRedirect(route('profil.show'));
 
         $this->assertNull($user->fresh()->photo_path);
         Storage::disk('public')->assertMissing($path);
