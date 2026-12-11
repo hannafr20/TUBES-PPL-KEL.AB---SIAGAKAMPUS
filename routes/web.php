@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\EducationController;
+use App\Http\Controllers\ProfileController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -26,3 +27,11 @@ Route::prefix('inventaris')->name('inventories.')->group(function () {
 
 // PBI 13: Interface Edukasi (User, Admin, dan Dosen)
 Route::get('/edukasi', [EducationController::class, 'index'])->name('edukasi.index');
+
+
+// PBI 1: Manajemen Profil Pengguna
+Route::middleware('auth')->prefix('profil')->name('profile.')->group(function () {
+    Route::get('/', [ProfileController::class, 'show'])->name('show');
+    Route::get('/edit', [ProfileController::class, 'edit'])->name('edit');
+    Route::patch('/', [ProfileController::class, 'update'])->name('update');
+});
