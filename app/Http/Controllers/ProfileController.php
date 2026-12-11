@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,5 +32,18 @@ class ProfileController extends Controller
         return redirect()
             ->route('profile.show')
             ->with('status', 'Data diri berhasil diperbarui.');
+    }
+
+    // Ganti password
+    public function updatePassword(UpdatePasswordRequest $request): RedirectResponse
+    {
+        // Password otomatis di-hash oleh cast 'hashed' pada model User.
+        $request->user()->update([
+            'password' => $request->validated('password'),
+        ]);
+
+        return redirect()
+            ->route('profile.show')
+            ->with('status', 'Password berhasil diganti.');
     }
 }
