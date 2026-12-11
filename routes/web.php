@@ -5,6 +5,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\EducationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\EmergencyContactController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -35,4 +36,7 @@ Route::middleware('auth')->prefix('profil')->name('profile.')->group(function ()
     Route::get('/edit', [ProfileController::class, 'edit'])->name('edit');
     Route::patch('/', [ProfileController::class, 'update'])->name('update');
     Route::put('/password', [ProfileController::class, 'updatePassword'])->name('password');
+    Route::post('/kontak-darurat', [EmergencyContactController::class, 'store'])->name('contacts.store');
+    Route::put('/kontak-darurat/{contact}', [EmergencyContactController::class, 'update'])->name('contacts.update');
+    Route::delete('/kontak-darurat/{contact}', [EmergencyContactController::class, 'destroy'])->name('contacts.destroy');
 });
