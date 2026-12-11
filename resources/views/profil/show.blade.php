@@ -67,22 +67,84 @@
                 <span class="text-xs text-slate-500">{{ $user->emergencyContacts->count() }} kontak</span>
             </div>
 
-            @forelse ($user->emergencyContacts as $contact)
-                <div class="flex items-center gap-3 rounded-xl bg-emerald-50 p-3">
-                    <div class="h-10 w-10 rounded-full bg-sky-200 text-sky-900 flex items-center justify-center text-sm font-bold">
-                        {{ strtoupper(mb_substr($contact->name, 0, 1)) }}
-                    </div>
-                    <div class="flex-1">
-                        <p class="text-sm font-bold">{{ $contact->name }}</p>
-                        <p class="text-xs text-slate-500">
-                            {{ $contact->relationship }}{{ $contact->is_primary ? ' · Utama' : '' }}
-                        </p>
-                    </div>
-                    <p class="text-xs font-medium">{{ $contact->phone }}</p>
+            @if ($errors->getBag('contact')->any())
+                <div class="rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs px-4 py-3 space-y-1">
+                    @foreach ($errors->getBag('contact')->all() as $message)
+                        <p>{{ $message }}</p>
+                    @endforeach
                 </div>
+            @endif
+
+            @forelse ($user->emergencyContacts as $contact)
+                <details class="rounded-xl bg-emerald-50 p-3">
+                    <summary class="flex items-center gap-3 cursor-pointer list-none">
+                        <div class="h-10 w-10 rounded-full bg-sky-200 text-sky-900 flex items-center justify-center text-sm font-bold">
+                            {{ strtoupper(mb_substr($contact->name, 0, 1)) }}
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-bold">{{ $contact->name }}</p>
+                            <p class="text-xs text-slate-500">
+                                {{ $contact->relationship }}{{ $contact->is_primary ? ' · Utama' : '' }} · {{ $contact->phone }}
+                            </p>
+                        </div>
+                        <span class="text-xs font-bold text-sky-700">Ubah</span>
+                    </summary>
+
+                    <div class="mt-3 space-y-2">
+                        <form action="{{ route('profile.contacts.update', $contact) }}" method="POST" class="space-y-2">
+                            @csrf
+                            @method('PUT')
+                            <input name="name" type="text" value="{{ $contact->name }}" placeholder="Nama kontak"
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <input name="relationship" type="text" value="{{ $contact->relationship }}" placeholder="Hubungan (Ibu, Kakak)"
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <input name="phone" type="text" value="{{ $contact->phone }}" placeholder="Nomor telepon"
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                            <label class="flex items-center gap-2 text-xs">
+                                <input type="checkbox" name="is_primary" value="1" @checked($contact->is_primary)>
+                                Jadikan kontak utama
+                            </label>
+                            <button type="submit"
+                                    class="w-full rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-bold py-2 text-sm transition">
+                                Simpan perubahan
+                            </button>
+                        </form>
+
+                        <form action="{{ route('profile.contacts.destroy', $contact) }}" method="POST"
+                              onsubmit="return confirm('Hapus kontak ini?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit"
+                                    class="w-full rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold py-2 text-sm transition">
+                                Hapus kontak
+                            </button>
+                        </form>
+                    </div>
+                </details>
             @empty
                 <p class="text-sm text-slate-500">Belum ada kontak darurat.</p>
             @endforelse
+
+            <details class="rounded-xl border border-dashed border-sky-300 p-3" @if ($errors->getBag('contact')->any()) open @endif>
+                <summary class="cursor-pointer text-sm font-bold text-sky-700">+ Tambah kontak pribadi</summary>
+                <form action="{{ route('profile.contacts.store') }}" method="POST" class="mt-3 space-y-2">
+                    @csrf
+                    <input name="name" type="text" value="{{ old('name') }}" placeholder="Nama kontak"
+                           class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <input name="relationship" type="text" value="{{ old('relationship') }}" placeholder="Hubungan (Ibu, Kakak)"
+                           class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <input name="phone" type="text" value="{{ old('phone') }}" placeholder="Nomor telepon"
+                           class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <label class="flex items-center gap-2 text-xs">
+                        <input type="checkbox" name="is_primary" value="1">
+                        Jadikan kontak utama
+                    </label>
+                    <button type="submit"
+                            class="w-full rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-bold py-2 text-sm transition">
+                        Tambah kontak
+                    </button>
+                </form>
+            </details>
         </section>
 
     </div>
