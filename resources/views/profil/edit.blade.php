@@ -14,6 +14,47 @@
             <h1 class="mt-2 text-2xl font-extrabold text-slate-900">Edit data diri</h1>
             <p class="text-sm text-slate-500">Profil saya / Data pribadi</p>
         </header>
+        {{-- Foto profil --}}
+        <section class="bg-white rounded-2xl shadow-sm p-5 space-y-4">
+            <h2 class="font-bold">Foto profil</h2>
+
+            <div class="flex items-center gap-4">
+                @if ($user->photo_path)
+                    <img src="{{ asset('storage/' . $user->photo_path) }}" alt="Foto profil"
+                         class="h-16 w-16 rounded-full object-cover">
+                @else
+                    <div class="h-16 w-16 rounded-full bg-sky-200 text-sky-900 flex items-center justify-center text-xl font-bold">
+                        {{ strtoupper(mb_substr($user->name, 0, 1)) }}
+                    </div>
+                @endif
+                <p class="text-xs text-slate-500">JPG atau PNG, maksimal 2 MB.</p>
+            </div>
+
+            <form action="{{ route('profile.photo.update') }}" method="POST" enctype="multipart/form-data" class="space-y-2">
+                @csrf
+                <input name="photo" type="file" accept="image/png,image/jpeg"
+                       class="w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-sky-100 file:px-3 file:py-2 file:text-sm file:font-bold file:text-sky-800">
+                @error('photo')
+                    <p class="text-xs text-red-600">{{ $message }}</p>
+                @enderror
+                <button type="submit"
+                        class="w-full rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold py-2.5 text-sm transition">
+                    Unggah foto
+                </button>
+            </form>
+
+            @if ($user->photo_path)
+                <form action="{{ route('profile.photo.destroy') }}" method="POST"
+                      onsubmit="return confirm('Hapus foto profil?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                            class="w-full rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold py-2 text-sm transition">
+                        Hapus foto
+                    </button>
+                </form>
+            @endif
+        </section>
 
         <form action="{{ route('profile.update') }}" method="POST"
               class="bg-white rounded-2xl shadow-sm p-5 space-y-4">
