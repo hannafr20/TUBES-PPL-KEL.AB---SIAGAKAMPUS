@@ -61,6 +61,43 @@
                 Simpan perubahan
             </button>
         </form>
+        {{-- Ganti password --}}
+        <form action="{{ route('profile.password') }}" method="POST"
+              class="bg-white rounded-2xl shadow-sm p-5 space-y-4">
+            @csrf
+            @method('PUT')
+
+            <h2 class="font-bold">Ganti password</h2>
+
+            <div>
+                <label for="current_password" class="block text-sm font-medium mb-1">Password lama</label>
+                <input id="current_password" name="current_password" type="password" autocomplete="current-password"
+                       class="w-full rounded-xl border border-slate-300 bg-emerald-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600">
+                @error('current_password')
+                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="password" class="block text-sm font-medium mb-1">Password baru</label>
+                <input id="password" name="password" type="password" autocomplete="new-password"
+                       class="w-full rounded-xl border border-slate-300 bg-emerald-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600">
+                @error('password')
+                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="password_confirmation" class="block text-sm font-medium mb-1">Ulangi password baru</label>
+                <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password"
+                       class="w-full rounded-xl border border-slate-300 bg-emerald-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600">
+            </div>
+
+            <button type="submit"
+                    class="w-full rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 text-sm transition">
+                Ganti password
+            </button>
+        </form>
 
     </div>
 </body>
