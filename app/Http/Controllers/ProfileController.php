@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdatePasswordRequest;
+use App\Http\Requests\UpdatePhotoRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -45,5 +47,38 @@ class ProfileController extends Controller
         return redirect()
             ->route('profile.show')
             ->with('status', 'Password berhasil diganti.');
+    }
+
+    // Unggah atau ganti foto profil
+    public function updatePhoto(UpdatePhotoRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        // Hapus foto lama supaya penyimpanan tidak menumpuk.
+        if ($user->photo_path) {
+            Storage::disk('public')->delete($user->photo_path);
+        }
+
+        $path = $request->file('photo')->store('profile-photos', 'public');
+        $user->update(['photo_path' => $path]);
+
+        return redirect()
+            ->route('profile.show')
+            ->with('status', 'Foto profil berhasil diperbarui.');
+    }
+
+    // Hapus foto profil (kembali ke inisial nama)
+    public function destroyPhoto(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->photo_path) {
+            Storage::disk('public')->delete($user->photo_path);
+            $user->update(['photo_path' => null]);
+        }
+
+        return redirect()
+            ->route('profile.show')
+            ->with('status', 'Foto profil dihapus.');
     }
 }
