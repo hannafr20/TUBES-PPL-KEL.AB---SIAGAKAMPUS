@@ -6,6 +6,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\EmergencyContactController;
+use App\Http\Controllers\ProfilController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -44,4 +46,16 @@ Route::prefix('inventaris')->name('inventories.')->group(function () {
 // PBI 13: Interface Edukasi (User, Admin, dan Dosen)
 Route::get('/edukasi', [EducationController::class, 'index'])->name('edukasi.index');
 
+// PBI 1: Manajemen Profil Pengguna (halaman profil kampus di /profil)
+Route::middleware('auth')->prefix('profil')->name('profil.')->group(function () {
+    Route::get('/', [ProfilController::class, 'show'])->name('show');
+    Route::get('/edit', [ProfilController::class, 'edit'])->name('edit');
+    Route::patch('/', [ProfilController::class, 'update'])->name('update');
+    Route::put('/password', [ProfilController::class, 'updatePassword'])->name('password');
+    Route::post('/foto', [ProfilController::class, 'updatePhoto'])->name('photo.update');
+    Route::delete('/foto', [ProfilController::class, 'destroyPhoto'])->name('photo.destroy');
+    Route::post('/kontak-darurat', [EmergencyContactController::class, 'store'])->name('contacts.store');
+    Route::put('/kontak-darurat/{contact}', [EmergencyContactController::class, 'update'])->name('contacts.update');
+    Route::delete('/kontak-darurat/{contact}', [EmergencyContactController::class, 'destroy'])->name('contacts.destroy');
+});
 require __DIR__.'/auth.php';
