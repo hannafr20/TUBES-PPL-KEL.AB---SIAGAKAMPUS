@@ -4,6 +4,7 @@ use App\Http\Controllers\EducationController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportManagementController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\EmergencyContactController;
@@ -27,6 +28,12 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
     Route::patch('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+
+    // PBI 5 (TPA-22): Manajemen & Verifikasi Laporan Banjir
+    Route::get('/reports', [ReportManagementController::class, 'index'])->name('reports.index');
+    Route::get('/reports/{report}', [ReportManagementController::class, 'show'])->name('reports.show');
+    Route::patch('/reports/{report}/status', [ReportManagementController::class, 'updateStatus'])->name('reports.status');
+    Route::delete('/reports/{report}', [ReportManagementController::class, 'destroy'])->name('reports.destroy');
 });
 
 // PBI 4: Interface Lapor Banjir (User/Mahasiswa, Dosen, Admin)
